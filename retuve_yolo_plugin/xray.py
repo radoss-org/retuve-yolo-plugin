@@ -12,7 +12,7 @@ from retuve.logs import log_timings
 from .utils import FILEDIR, shared_yolo_predict, get_yolo_model
 from .xray_utils import fit_triangle_to_mask
 
-WEIGHTS = f"{FILEDIR}/weights/v1.0/hip-yolo-xray-seg.pt"
+WEIGHTS = f"{FILEDIR}/weights/v2.0/hip-yolo-xray-seg.pt"
 
 
 def get_yolo_model_xray(config, weights_path=None, download_if_missing=True):

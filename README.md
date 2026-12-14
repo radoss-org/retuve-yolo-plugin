@@ -1,165 +1,123 @@
-# Retuve YOLO Segmentation AI Plugin
+# Retuve YOLO AI Plugin
 
 ![tests](https://github.com/radoss-org/retuve-yolo-plugin/actions/workflows/test.yml/badge.svg)
 
-__For more information on Retuve, see https://github.com/radoss-org/retuve__
+YOLO11 inference plugin for the [Retuve](https://github.com/radoss-org/retuve) hip-dysplasia framework, plus the v2.0.0 checkpoints and reproduction scripts (`paper/`) for the *Computerized Medical Imaging and Graphics* (CMIG) pediatric pelvic radiograph study.
 
-This codebase has the AI Plugin for Retuve, which uses Radiopedia data from [The Open Hip Dataset](https://github.com/radoss-org/open-hip-dysplasia) to train.
+## v2.0.0 X-Ray Results (CMIG Study)
 
-The model weights are strictly under the **combined terms of the CC BY-NC-SA 3.0 license, and the AGPL Licence**. This is because the model is trained on Radiopedia Data, which is under the CC BY-NC-SA 3.0 license, and the [YOLO ultralytics](https://www.ultralytics.com/) codebase is under the AGPL Licence.
+Models were trained on the fixed 40/20/40 MTDDH split from [open-hip-dysplasia](https://github.com/radoss-org/open-hip-dysplasia) (731 train oversampled to 1,109, 365 validation, 731 test; 52 non-evaluable test images excluded, leaving **679 internal test images / 1,358 hips**). Locked pipelines were then evaluated unchanged on **2,417 external AV-DDH radiographs** from a second centre. See [paper/reproduce.md](paper/reproduce.md) for exact commands.
 
-This means that you cannot use this codebase for any commercial purposes, you must attribute Radiopedia for the data used to train the model, and you must obide by the terms of the AGPL Licence.
+### Internal MTDDH Test Set (679 images, 1,358 hips)
 
-The codes dual licences are in the [LICENSE](LICENSE) file and the [LICENSE2](LICENSE2) file.
+**Acetabular index (unfiltered primary and 9.0° consensus-filtered)**
 
+| Model | Hips | MAE | Bias (SD) | Pearson *r* | ICC(A,1) [95% CI] |
+|---|---:|---:|---:|---:|---|
+| Landmark (YOLO11n-pose) | 1,358 (1,358 non-zero) | 2.51° | +0.28° (±3.28°) | 0.854 | 0.851 [0.836–0.865] |
+| Triangle segmentation (YOLO11n-seg) | 1,358 (1,346 non-zero) | 2.86° | +0.37° (±4.52°) | 0.848 | 0.842 [0.821–0.861] |
+| Consensus-filtered seg (≤9.0° diff) | 1,321 (37 flagged, 2.7%) | 2.53° | +0.65° (±3.22°) | — | 0.847 [0.825–0.866] |
+| Consensus-filtered pose (≤9.0° diff) | 1,321 (37 flagged, 2.7%) | 2.46° | +0.26° (±3.18°) | — | 0.848 [0.832–0.863] |
 
-## Initial Results
+**IHDI grading (4-grade macro F1 and Cohen's κ; failures encoded as Grade 4)**
 
-For a more detailed look at the validation results, see:
-- [Ultrasound Validation Results](docs/ultrasound_val.md)
-- [X-ray Validation Results](docs/xray_val.md)
+| Model | Accuracy [95% CI] | Macro F1 [95% CI] | Cohen's κ [95% CI] |
+|---|---|---|---|
+| Landmark (YOLO11n-pose) | 0.930 [0.916–0.943] | 0.846 [0.797–0.885] | 0.694 [0.635–0.749] |
+| Triangle segmentation (YOLO11n-seg) | 0.908 [0.892–0.923] | 0.786 [0.731–0.832] | 0.604 [0.540–0.664] |
+| Direct classification (YOLO11n) | 0.912 [0.897–0.927] | 0.781 [0.725–0.828] | 0.626 [0.566–0.687] |
+| **Random Forest meta-classifier** | **0.925 [0.911–0.939]** | **0.848 [0.803–0.885]** | **0.683 [0.626–0.737]** |
 
-### Detailed Performance Metrics
+Binary Random Forest tasks on the 1,358 internal test hips:
+- **Grade 1 vs. Grades 2–4**: Sensitivity 0.786 [0.718–0.842], Specificity 0.950 [0.938–0.962], F1 0.735 [0.682–0.781], κ 0.695 [0.635–0.747]. Zero Grade 1 hips called Grade 3–4.
+- **Grades 1–2 vs. Grades 3–4**: Sensitivity 0.939 [0.867–1.000], Specificity 0.998 [0.996–1.000], F1 0.948 [0.898–0.989], κ 0.947 [0.894–0.988].
 
-#### Ultrasound Validation Results (Limited Cases)
+### External AV-DDH Cohort (2,417 radiographs; locked models)
 
-| Metric | Results |
-|--------|-----------|
-| Alpha Angle ICC | 0.86 (95% CI -0.07-0.81) |
-| Coverage ICC | 0.92 (95% CI 0.84-0.96) |
+| Analysis | Evaluable sample | MAE | Bias (SD) | ICC(A,1) | DDH (>30°) F1 |
+|---|---|---:|---:|---:|---:|
+| All valid outputs (ungated) | 2,388 images / 4,776 hips (98.8%) | 3.07° | +1.13° (±5.21°) | — | 0.538 |
+| Quality-controlled AI (both models, <9.0° diff) | 1,993 images / 3,986 hips (82.5%) | 2.70° | +0.81° (±3.55°) | 0.784 | — |
+| Quality-controlled DDH (both models same side of 30°) | 3,623 / 4,776 valid hips (75.9%) | — | — | — | 0.671 |
 
-*Ultrasound validation results for alpha angle and coverage measurements*
+27 of 2,417 images (1.1%) had no usable bilateral output; 23 had gonadal shields and 13 had ≥70% black borders (including all 4 unshielded failures).
 
+## Weights and Checksums
 
-#### X-ray Validation Results
+Default X-ray inference in v2.0.0 loads `retuve_yolo_plugin/weights/v2.0/`. The v1.0 checkpoints stay under `weights/v1.0/` so the earlier *Software Impacts* results remain reproducible. Release v2.0.0 also fixes `weights/v1.0/hip-yolo-us.pt`, which in v1.1.0 was mistakenly a copy of `hip-yolo-xray-pose.pt`.
 
-| Metric | Left Side | Right Side |
-|--------|-----------|------------|
-| ICC Acetabular Index | 0.860 (95% CI 0.830-0.880) | 0.845 (95% CI 0.810-0.870) |
-| ICC Wilberg Index | 0.891 (95% CI 0.860-0.910) | 0.902 (95% CI 0.860-0.930) |
+| File | Task | Size (bytes) | SHA-256 |
+|---|---|---:|---|
+| `weights/v2.0/hip-yolo-xray-pose.pt` | X-ray 8-landmark pose (YOLO11n-pose) | 5,675,976 | `e149ddb80a9e283871ecde348a784b61b9c53dbaf6f9131e1b01c56bf283024a` |
+| `weights/v2.0/hip-yolo-xray-seg.pt` | X-ray triangle segmentation (YOLO11n-seg) | 6,042,596 | `29667528d2b757cc8eb3392ffa8d3629e8ce3bbeab713825891aac74d2b6bd7b` |
+| `weights/v2.0/hip-yolo-xray-cls.pt` | X-ray direct IHDI detector (YOLO11n) | 5,503,962 | `d1f3eb913905e9d37c884ef6eaded4e657bd70930828e20c39ee1f20638e0897` |
+| `weights/v2.0/rf_ihdi_models.joblib` | Left/right Random Forest meta-classifiers | 58,711 | `4a0a01ed1e34914f8f2ff68b207e0c19b9cd38f5807d3879e5a89e0d61a14ffe` |
+| `weights/v1.0/hip-yolo-us.onnx` | Ultrasound segmentation (ONNX) | 11,603,551 | `5ff0597a983ebff041810e9709c17fb4a23b9a846cf7f0fd2259d365d3cae79c` |
+| `weights/v1.0/hip-yolo-us.pt` | Ultrasound segmentation (PyTorch, fixed) | 5,978,653 | `f57d7c40766446969138fa22b677200d165601007729535f48e416cc53338b7b` |
+| `weights/v1.0/hip-yolo-xray-pose.pt` | X-ray pose (*Software Impacts* v1.0) | 5,675,521 | `641a1c20920cc24ddb5ac8acf3d81c005229b4fff01fb5ff72f8a3fa0c5ddae6` |
+| `weights/v1.0/hip-yolo-xray-seg.pt` | X-ray seg (*Software Impacts* v1.0) | 6,060,381 | `0f8ae009507156c41b0f38620931b84b7d8de14a08819bc6b4ce6f9b13d6d331` |
 
-*X-ray validation results for acetabular index and Wilberg angle measurements*
+### Training Parameters Summary (v2.0.0)
 
-#### Classification Performance
+| Parameter | Ultrasound (v1.0) | X-ray Pose (v2.0) | X-ray Seg (v2.0) | X-ray Cls (v2.0) |
+|---|---|---|---|---|
+| **Architecture** | YOLO11n-seg | YOLO11n-pose | YOLO11n-seg | YOLO11n |
+| **Epochs / Patience** | 100 / 100 | 100 / 15 | 100 / 15 | 100 / 15 |
+| **Batch Size / Image Size** | 4 / 500 px | 16 / 800 px | 16 / 800 px | 16 / 800 px |
+| **Seed / Learning Rate** | 0 / 0.01 | 0 / 0.01 | 0 / 0.01 | 0 / 0.01 |
+| **Augmentations** | Minimal (HSV 0.1, rot 5°) | Radiograph Albumentations + `fliplr=0.5`, `degrees=5`, `mosaic=0`, `erasing=0.1` | Same | Same |
 
-For X-ray DDH classification, Retuve demonstrated strong performance in distinguishing Grade 1 IHDI from Grades 2, 3, and 4:
-
-| Classification Task | F1 Score | Recall | Precision |
-|---------------------|----------|--------|-----------|
-| Grade 1 vs. Grades 2-4 IHDI | 0.940 | 0.914 | 0.967 |
-| Per-Class (All Grades) | 0.593 | 0.570 | 0.637 |
-
-*Classification performance for DDH grading on X-ray images*
-
-**Note:** For the Grade 1 vs. Grades 2-4 classification analysis, cases where Retuve returned a result of "0" were logically classified as IHDI Grade 2 or higher, as a "0" result represents a Retuve processing error and indicates the system's inability to confidently classify the case as normal (Grade 1).
-
-### F1 vs Confidence Score Analysis
-
-The F1 vs confidence score plots shown in the detailed validation results help users select optimal confidence thresholds for their specific use case. The F1 score balances precision (accuracy of positive predictions) and recall (ability to find all positive cases), providing a single metric to evaluate model performance across different confidence levels.
-
-**Why this matters for inference:**
-- **Screening applications**: Lower thresholds (0.2-0.4) maximize recall to avoid missing cases
-- **Diagnostic applications**: Higher thresholds (0.5-0.7) maximize precision for confident diagnoses
-- **Research applications**: Mid-range thresholds (0.3-0.5) provide balanced performance
-
-Users should select confidence thresholds based on their clinical priorities: whether it's more important to catch all potential cases (high recall) or to minimize false positives (high precision).
-
-### Training Parameters Summary
-
-| Parameter | Ultrasound | X-ray Segmentation | X-ray Pose |
-|-----------|------------|-------------------|------------|
-| **Model Architecture** | YOLOv11n-seg | YOLOv11n-seg | YOLOv11n-pose |
-| **Task** | Segmentation | Segmentation | Pose Estimation |
-| **Epochs** | 100 | 200 | 100 |
-| **Batch Size** | 4 | 16 | 16 |
-| **Image Size** | 500px | 800px | 800px |
-| **Learning Rate** | 0.01 | 0.01 | 0.01 |
-| **Data Augmentation** | Minimal | Extensive | Moderate |
-| **Key Augmentations** | HSV (0.1), Rotation (5°) | HSV (0.7), Mosaic, AutoAug | HSV (0.7), AutoAug, Flip |
-| **Device** | cuda:4 | cuda:1 | Auto |
-
-*Training configurations optimized for each modality's specific requirements and dataset characteristics*
+Exact YAML configs live under `retuve_yolo_plugin/training_params/` and `paper/configs/`.
 
 ## Installation
 
-### From PyPI
-
-To install the plugin from PyPI:
-
 ```bash
 uv pip install retuve-yolo-plugin
-```
-
-### From Source
-
-To install the plugin from source:
-
-```bash
+# or from source:
 pip install git+https://github.com/radoss-org/retuve-yolo-plugin.git
 ```
 
-### Development Installation
-
-For development, clone the repository and install with uv:
+Development setup and tests:
 
 ```bash
 git clone https://github.com/radoss-org/retuve-yolo-plugin.git
 cd retuve-yolo-plugin
 uv sync --dev
-```
-
-### Running Tests and Formatting
-
-```bash
-# Run tests
 uv run pytest -vv -n 4 ./tests
-
-# Format code
-uv run black .
-
-# Check formatting
-uv run black --check .
 ```
 
 ## Example Usage
 
-Please see https://github.com/radoss-org/retuve/tree/main/examples for more examples. This is purely meant to illustrate how to use the plugin.
+See [retuve/examples](https://github.com/radoss-org/retuve/tree/main/examples) for full examples.
 
 ```python
 import pydicom
 from retuve.defaults.hip_configs import default_US
 from retuve.funcs import analyse_hip_3DUS
 from retuve.testdata import Cases, download_case
-
 from retuve_yolo_plugin.ultrasound import yolo_predict_dcm_us
 
-# Get an example case
 dcm_file = download_case(Cases.ULTRASOUND_DICOM)[0]
-
 default_US.device = "cpu"
-
-dcm = pydicom.dcmread(dcm_file)
-
 hip_datas, *_ = analyse_hip_3DUS(
-    dcm,
+    pydicom.dcmread(dcm_file),
     keyphrase=default_US,
     modes_func=yolo_predict_dcm_us,
     modes_func_kwargs_dict={},
 )
-
 print(hip_datas)
 ```
 
-## Attribution
+## Previous Version (v1.0 — *Software Impacts* 2025)
 
-We give full attribution to the authors that made this effort possible on Radiopedia. The list of these authors can be found [here](https://github.com/radoss-org/open-hip-dysplasia/tree/main/radiopedia_ultrasound_2d#attribution).
+The v1.0 weights (tag `v1.0.0` / `v1.1.0`, kept under `weights/v1.0/`) produced the preliminary single-split results reported in McArthur et al. (*Software Impacts*, 2025):
+- **Ultrasound (172 images, 80/20 split):** Alpha angle consistency ICC 0.86, coverage ICC 0.92. See [docs/ultrasound_val.md](docs/ultrasound_val.md).
+- **X-ray (MTDDH 937 train / 941 test, no validation split):** Acetabular-index ICC 0.860 (left) and 0.845 (right); Wiberg-index ICC 0.891 (left) and 0.902 (right); Grade 1 vs. 2–4 F1 0.940; 4-grade macro F1 0.593. See [docs/xray_val.md](docs/xray_val.md).
 
-## License
+## Licensing and Attribution
 
-The codes dual licences are in the [LICENSE](LICENSE) file and the [LICENSE2](LICENSE2) file.
+The code uses Ultralytics YOLO under the **AGPL-3.0** license ([LICENSE](LICENSE)). Training-data terms differ by modality:
+- **X-ray weights (`v2.0` and `v1.0` X-ray):** Trained on MTDDH ([open-hip-dysplasia](https://github.com/radoss-org/open-hip-dysplasia), **CC BY 4.0**) with Ultralytics (**AGPL-3.0**).
+- **Ultrasound weights (`v1.0` US):** Trained on Radiopaedia cases (**CC BY-NC-SA 3.0**, [LICENSE2](LICENSE2)) and Hong Kong Polytechnic University ultrasound data with Ultralytics (**AGPL-3.0**). Commercial use of the ultrasound weights requires separate licences from [Radiopaedia](https://radiopaedia.org/licence?lang=gb#obtaining_a_license) and [Ultralytics](https://github.com/ultralytics/ultralytics?tab=readme-ov-file#-license); see the Radiopaedia author attribution list [here](https://github.com/radoss-org/open-hip-dysplasia/tree/main/radiopedia_ultrasound_2d#attribution).
 
-If you are interested in a less-restritive licence, the first step is to [contact Radiopedia](https://radiopaedia.org/licence?lang=gb#obtaining_a_license) for a special licence to use all the data this model is trained on. That list can be found [here](https://github.com/radoss-org/open-hip-dysplasia/tree/main/radiopedia_ultrasound_2d#attribution).
-
-The 2nd step is to contact YOLO Ultralytics for a commercial licence for their codebase. That process is described [here](https://github.com/ultralytics/ultralytics?tab=readme-ov-file#-license).
-
-RadOSS will then consider providing you a commercial licence for this plugin at no charge. Please contact us at info@radoss.org when you have obtained the licence from Radiopedia and YOLO Ultralytics.
+Contact `info@radoss.org` for commercial licensing enquiries once the upstream licences are obtained.

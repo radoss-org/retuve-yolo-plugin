@@ -10,7 +10,7 @@ imgsz: 500
 save: true
 save_period: -1
 cache: false
-device: cuda:4
+device: null
 workers: 8
 project: RETUVE-FINAL
 name: yolo-pub-ultrasound3

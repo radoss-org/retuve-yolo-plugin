@@ -1,0 +1,7 @@
+path: ./yolo_splits
+train: yolo_seg/images/train
+val: yolo_seg/images/val
+test: yolo_seg/images/test
+
+names:
+  0: ACE Triangle
