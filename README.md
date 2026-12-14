@@ -42,6 +42,12 @@ Binary Random Forest tasks on the 1,358 internal test hips:
 
 27 of 2,417 images (1.1%) had no usable bilateral output; 23 had gonadal shields and 13 had ≥70% black borders (including all 4 unshielded failures).
 
+### Scan Quality-Control Gate (9.0° Cross-Pathway Agreement)
+
+The 9.0° gate works as a gross-error review flag rather than an aggregate-ICC booster:
+- **Internal MTDDH:** Flags 37/1,358 hips (2.7%); the 25 non-zero discordant hips have 2.1–2.7× higher error than the 1,321 retained hips (pose MAE 5.07° vs 2.46°; seg MAE 6.81° vs 2.53°), and the remaining 12 capture all zero-valued segmentation failures.
+- **External AV-DDH:** Retains 1,993/2,417 images (82.5%) while cutting external ≥10° gross errors in half (123/4,776 [2.6%] ungated → 62/3,986 [1.6%] retained). Excluded subsets carry concentrated risk: ≥9.0° disagreement (247 images, combined MAE 4.42°, 5.5% ≥10° error), pose-only (93 images, MAE 3.57°, 2.7% ≥10° error), and seg-only (55 images, MAE 9.39°, 26.4% ≥10° error).
+
 ## Weights and Checksums
 
 Default X-ray inference in v2.0.0 loads `retuve_yolo_plugin/weights/v2.0/`. The v1.0 checkpoints stay under `weights/v1.0/` so the earlier *Software Impacts* results remain reproducible. Release v2.0.0 also fixes `weights/v1.0/hip-yolo-us.pt`, which in v1.1.0 was mistakenly a copy of `hip-yolo-xray-pose.pt`.
