@@ -1,0 +1,11 @@
+path: ./yolo_splits
+train: yolo_pose/images/train
+val: yolo_pose/images/val
+test: yolo_pose/images/test
+
+kpt_shape: [2, 3]
+flip_idx: [0, 1]
+
+names:
+  0: hip_pelvis
+  1: hip_femour

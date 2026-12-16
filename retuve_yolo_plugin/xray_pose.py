@@ -12,7 +12,7 @@ from retuve.keyphrases.config import Config
 
 from .utils import FILEDIR, get_yolo_model, yolo_predict_pose
 
-WEIGHTS = f"{FILEDIR}/weights/v1.0/hip-yolo-xray-pose.pt"
+WEIGHTS = f"{FILEDIR}/weights/v2.0/hip-yolo-xray-pose.pt"
 
 
 def get_yolo_model_xray(config, weights_path=None, download_if_missing=True):

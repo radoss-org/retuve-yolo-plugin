@@ -1,0 +1,10 @@
+path: ./yolo_splits
+train: yolo_classification/images/train
+val: yolo_classification/images/val
+test: yolo_classification/images/test
+
+names:
+  0: IHDI Grade 1
+  1: IHDI Grade 2
+  2: IHDI Grade 3
+  3: IHDI Grade 4
